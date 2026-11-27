@@ -1,7 +1,7 @@
 # Six AND gates do not compute the 3 × 3 determinant over GF(2)
 
 [![lean](https://github.com/LizzoLizard/det3-multiplicative-complexity/actions/workflows/lean.yml/badge.svg)](https://github.com/LizzoLizard/det3-multiplicative-complexity/actions/workflows/lean.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24582278.svg)](https://doi.org/10.5281/zenodo.24582278)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24582277.svg)](https://doi.org/10.5281/zenodo.24582277)
 ![Lean 4.15.0](https://img.shields.io/badge/Lean-4.15.0-blue)
 ![no sorry](https://img.shields.io/badge/sorry-0-brightgreen)
 ![no native_decide](https://img.shields.io/badge/native__decide-0-brightgreen)
@@ -160,7 +160,7 @@ GitHub's "Cite this repository" button uses `CITATION.cff`.
   title        = {Six {AND} gates do not compute the $3\times3$ determinant over {GF(2)}},
   year         = {2026},
   howpublished = {\url{https://github.com/LizzoLizard/det3-multiplicative-complexity}},
-  doi          = {10.5281/zenodo.24582278},
+  doi          = {10.5281/zenodo.24582277},
   note         = {Preprint. Paper and Lean 4 proof}
 }
 ```

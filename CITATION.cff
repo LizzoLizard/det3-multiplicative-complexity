@@ -9,8 +9,14 @@ authors:
 type: software
 date-released: 2026-11-27
 version: "v1.0.1"
-doi: "10.5281/zenodo.24582278"
+doi: "10.5281/zenodo.24582277"
 identifiers:
+  - type: doi
+    value: "10.5281/zenodo.24582277"
+    description: "Zenodo archive, all versions"
+  - type: doi
+    value: "10.5281/zenodo.24595068"
+    description: "Zenodo archive of v1.0.1"
   - type: doi
     value: "10.5281/zenodo.24582278"
     description: "Zenodo archive of v1.0.0"
@@ -38,5 +44,5 @@ preferred-citation:
       given-names: "Daniel Ayomide"
       affiliation: "Rowan University"
   year: 2026
-  doi: "10.5281/zenodo.24582278"
+  doi: "10.5281/zenodo.24582277"
   notes: "Preprint"
