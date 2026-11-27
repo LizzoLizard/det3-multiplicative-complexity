@@ -1,0 +1,233 @@
+\documentclass[11pt]{amsart}
+\usepackage[margin=1.1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}_2}
+\newcommand{\sg}{\sigma}
+\newcommand{\LS}{\mathrm{LS}}
+\newcommand{\cand}{c_{\wedge}}
+
+\title[Six AND gates do not compute the binary determinant]{Six AND gates do not compute\\ the $3\times3$ determinant over $\F$}
+\author{Daniel Ayomide Shittu}
+\address{Rowan University, Glassboro, NJ, USA}
+\email{ologicstudy@gmail.com}
+\date{November 2026}
+
+\begin{document}
+\begin{abstract}
+The multiplicative complexity $\cand(f)$ of a Boolean function is the least number of two-input AND
+gates in a circuit that may also use XOR gates, the constant $1$ and unbounded fan-out for free.
+For the determinant of a $3\times3$ matrix over $\F$ it was known that $6\le\cand(\det_3)\le8$. We show
+that no circuit with six AND gates exists, so
+\[
+  7\;\le\;\cand(\det_3)\;\le\;8 .
+\]
+The proof is an exhaustive search over the first three gates, pruned by a Walsh-spectrum test applied
+recursively to hyperplane restrictions. We formalized it in Lean~4 without external libraries, as a
+kernel-checked theorem with exactly one hypothesis: a finite Boolean expression $\mathtt{certOK}(B,S)$
+equals \texttt{true}. That expression is evaluated by compiled code in a few minutes, and an
+independent C implementation of the search reaches the same conclusion.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A \emph{XOR--AND circuit} on inputs $x\in\F^n$ is a sequence of gates $g_1,\dots,g_k$, where each
+$g_i=A_i\cdot B_i$ multiplies two affine functions of $x$ and of the earlier gates $g_1,\dots,g_{i-1}$.
+The output is also affine in $x$ and in all the gates. The \emph{multiplicative complexity} $\cand(f)$
+is the least $k$ for which such a circuit computes $f$ \cite{Schnorr89,BPP00}. It measures, for instance,
+the cost of $f$ in secure computation and in masking schemes, where XOR is cheap and AND is
+expensive.
+
+Let $\det_3:\F^9\to\F$ be the determinant of a $3\times3$ matrix. Cofactor expansion uses nine ANDs.
+Sharing the three $2\times2$ minors of the bottom two rows brings this down to eight. In an earlier note
+we proved $\cand(\det_3)\ge6$ by a Walsh argument: a five-gate circuit forces $2\sum_x\sg(\det_3(x))=352$
+to be a sum of two numbers from $\{0,\pm32,\dots,\pm1024\}$, which is impossible. This paper settles the
+next case.
+
+\begin{theorem}\label{thm:main}
+Every XOR--AND circuit that computes $\det_3$ has at least seven AND gates. Hence
+$7\le\cand(\det_3)\le8$.
+\end{theorem}
+
+\noindent\textbf{Related work.} Exact multiplicative complexities are known for all Boolean functions of
+up to six variables, found by exhaustive search over affine equivalence classes \cite{CTP19} and by SAT
+solving \cite{Soe20}; every $6$-variable function has $\cand\le6$. The determinant has nine variables, which is
+beyond these methods. Recent exact results for small arithmetic functions, also checked in Lean~4, include
+the three-bit low-half multiplier ($\cand=6$) \cite{AM26} and the product of two four-term binary polynomials
+($\cand=9$) \cite{Mor26}. Their lower bounds are structural. Ours comes from a certified search. We found no
+earlier bound on $\cand(\det_3)$ beyond the degree bound $\cand\ge2$ \cite{Schnorr89}.
+
+The proof is a computer search. Its status is made precise in Section~\ref{sec:lean}. The Lean kernel checks
+that the search is sound and that a successful run implies Theorem~\ref{thm:main}. The run itself,
+a single Boolean value, is computed by compiled code.
+
+\section{Tools}\label{sec:tools}
+
+Write $\sg(b)=(-1)^b$ and $\widehat f(a)=\sum_x\sg(f(x)\oplus a\cdot x)$. A direction $h$ is a
+\emph{linear structure} of $f$ if $x\mapsto f(x+h)\oplus f(x)$ is constant. The linear structures
+form a subspace $\LS(f)$.
+
+\noindent\textbf{Pieces.} A gate $A\cdot B$ is affine on each of the six affine \emph{pieces}
+$A=c$, $B=c$, $A+B=c$ ($c\in\F$), where it equals $0$, $B$, $0$, $A$, $A$ and $0$ respectively.
+If the first gate of a $k$-gate circuit for $f$ equals an affine form $\alpha$ on a set $T$, then
+substituting $\alpha$ for it gives a $(k-1)$-gate circuit that agrees with $f$ on $T$. When $T$
+is a hyperplane we identify it with $\F^{n-1}$; the result is a $(k-1)$-gate circuit for the
+restriction of $f$.
+
+\noindent\textbf{A Walsh test.} Expanding each gate as
+$\sg(uv)=\tfrac12(\sg(0)+\sg(u)+\sg(v)-\sg(u+v))$ shows the following. If $f$ on $\F^m$ has a circuit
+with $k$ gates, then for every $a$
+\[
+  2^k\widehat f(a)=2^m\sum_{t\in Z_a} z_t,\qquad z_t\in\{0,\pm2^i: 0\le i\le k\},\qquad
+  |Z_a|\cdot 2^m\le 4^k\,|\LS(f)| .
+\]
+So $2^k\widehat f(a)$ must be divisible by $2^m$, and the quotient must be a sum of at most
+$4^k|\LS(f)|/2^m$ such terms. For $k\le5$ we compute a lower bound on the number of terms by a table.
+The \emph{Walsh test} $\mathrm{W}(f,k)$ checks both conditions; every $f$ with $\cand(f)\le k$ passes it.
+
+\noindent\textbf{Recursion on lines.} Suppose $f$ is not affine and has a circuit with $k\ge1$ gates.
+Take one with as few gates as possible. Its first gate $A\cdot B$ is then not degenerate: the linear
+parts $a,b$ of $A,B$ and their sum $a+b$ are all nonzero. These three forms make a \emph{line}
+$\{a,b,a+b\}$. Restricted to either hyperplane $\ell=c$ with $\ell$ on the line, $f$ has a
+$(k-1)$-gate circuit. Call $\ell$ \emph{good} for $(f,k)$ if both restrictions of $f$ along
+$\ell$ might have $(k-1)$-gate circuits. Then:
+
+\begin{lemma}\label{lem:refute}
+If $f$ is not affine and either $\mathrm{W}(f,k)$ fails or the good forms for $(f,k)$ contain no line,
+then $\cand(f)>k$.
+\end{lemma}
+
+The good forms are found by calling the lemma recursively on restrictions with one variable fewer and
+budget $k-1$. Results are memoized up to adding affine functions, which preserves $\cand$.
+
+\section{The search}\label{sec:search}
+
+Suppose $C$ computes $\det_3$ with six gates $g_0,\dots,g_5$.
+
+\noindent\textbf{Gate 0.} If $g_0$ were degenerate, five gates would suffice, contradicting
+$\cand(\det_3)\ge6$. The maps $X\mapsto PXQ$ with $P,Q\in GL_3(\F)$ and $X\mapsto X^{\mathsf T}$ preserve
+$\det_3$. They act on the $43{,}435$ two-dimensional spaces of linear forms in $\F^9$ with $14$ orbits.
+After a symmetry the linear parts of $A_0,B_0$ are two of $\{r_1,r_2,r_1+r_2\}$ for a representative
+pair $(r_1,r_2)$. Bilinearity then gives $g_0=R_1R_2+\beta$, where $R_i=r_i\cdot x$ and $\beta$ is affine.
+
+\noindent\textbf{Level 1.} On each of the six pieces of $R_1R_2$, $g_0$ is affine. So the remaining five
+gates compute a restriction of $\det_3$ to a hyperplane. If one of these restrictions has $\cand>5$, the
+orbit is finished. Otherwise, consider the \emph{strict} cells, where the restriction has $\cand>4$. On each
+of them gate~1 must form a line of good forms for budget $4$. Gate~1's operands are affine in $x$ and $g_0$.
+Write $U_A,U_B\in\F^9\times\F$ for their linear parts, adjusted by $\beta$. Their forms on a cell
+depend linearly on $U_A$ and $U_B$. So $U_A$, $U_B$ and $U_A+U_B$ lie in a set $G_1\subseteq\F^{10}$
+that can be computed in advance.
+
+\noindent\textbf{Level 2.} For each line $\{u,u',u+u'\}$ of $G_1$, gate~1 equals $(u\cdot y)(u'\cdot y)+\delta$
+with $y=(x,g_0)$ and some wire $\delta$. Its six pieces inside each level-1 cell give up to $36$ cells, on
+which four gates remain. On the strict ones, where the restriction has $\cand>3$, gate~2 must form a line of
+good forms for budget~$3$. The linear parts of gate~2's operands, transformed by a fixed linear map that
+absorbs $\beta$ and $\delta$, must therefore lie in a set $G_2\subseteq\F^{11}$. The search checks that
+$G_2$ contains no line, which is a contradiction.
+
+The C implementation also uses Schnorr's degree bound \cite{Schnorr89} and the exact formula for
+quadratic functions \cite{MS92} as extra pruning. In it, 11 of the 14 orbits die at level~1. The $833$ surviving pairs of gates 0 and 1 all
+die at level~2. The whole C search takes about 20 seconds on ten cores.
+
+\section{The certificate and the Lean proof}\label{sec:lean}
+
+The formalization uses Lean~4.15.0 \cite{Lean4} and no external libraries. The six-gate part consists of
+about $2{,}500$ lines in eleven files, on top of the earlier proof of $\cand(\det_3)\ge6$. Circuits are
+defined directly:
+\begin{verbatim}
+structure Wire (n k : Nat) where  -- affine in inputs and earlier gates
+  raw : Form n
+  taps : W k
+inductive Circuit (n : Nat) : Nat -> Type
+  | empty : Circuit n 0
+  | gate : Circuit n k → Wire n k → Wire n k → Circuit n (k+1)
+\end{verbatim}
+\noindent The main statement is
+\begin{verbatim}
+theorem det3_needs_seven (B : Std.HashSet Key)
+    (S : Std.HashMap Nat (Prod Nat (List Nat)))
+    (h : certOK B S = true) (C : Circuit 9 k) (p : Wire 9 k)
+    (hc : forall x, p.eval x (C.run x) = det x) : 7 <= k
+\end{verbatim}
+Here \texttt{certOK B S} is a total, executable Boolean function of two finite inputs.
+\begin{itemize}[leftmargin=1.5em]
+\item $B$ is a set of claimed facts ``the function with truth table $t$ on $\F^m$ has no $k$-gate
+circuit''. \texttt{certOK} re-checks each fact by one application of Lemma~\ref{lem:refute}, consulting
+only facts with a smaller budget. It does not trust how $B$ was found.
+\item $S$ assigns to each nondegenerate pair of forms a word in the $13$ generators (row and column
+transvections and the transpose) that moves its span onto a representative. \texttt{certOK} checks the
+word for every pair, and checks that each generator preserves $\det_3$ on all $512$ matrices.
+\item For each of the $14$ representatives, \texttt{certOK} computes the cells, $G_1$ and, for every
+line of $G_1$, the set $G_2$. It accepts only if $G_2$ has no line.
+\end{itemize}
+Everything else is kernel-checked: the Walsh expansion and the bound on the number of terms, gate
+elimination on pieces, the effect of affine changes of variables, the truth-table operations, the
+soundness of the fact checker (\texttt{verify\_sound}), the symmetry reduction and both rebasing steps
+(\texttt{orbit\_sound}). \texttt{\#print axioms det3\_needs\_seven} reports only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. No \texttt{sorry}, \texttt{native\_decide} or
+added axiom is used. The proof files check in about one minute.
+
+\noindent\textbf{The hypothesis.} We do not evaluate \texttt{certOK} with \texttt{native\_decide}, since that
+would add the compiler to the trusted base without saying so. Instead the hypothesis stays explicit. The program
+\texttt{RunCert} computes $B$ and $S$ with an untrusted memoized search (\texttt{Produce.lean}), then
+evaluates \texttt{certOK B S} using the \emph{same} Lean definitions, compiled to C. In our run it
+produced $1{,}445{,}476$ facts and a table covering all $43{,}435$ spaces, and returned \texttt{true}
+for every part (the fact check, the symmetry table and all $14$ orbits) in $14$ minutes on one core of
+an Apple-silicon laptop. The C search of Section~\ref{sec:search} shares no code with it and
+reaches the same conclusion. A reader who distrusts compiled code can therefore read
+Theorem~\ref{thm:main} as follows: it holds as soon as one particular Boolean expression, whose
+definition is short and fully visible, evaluates to \texttt{true}.
+
+\noindent\textbf{Reproducing.} The repository\footnote{\url{https://github.com/LizzoLizard/det3-multiplicative-complexity}}
+builds with \texttt{lake build}, which kernel-checks every proof, and \texttt{lake exe runcert} evaluates the
+hypothesis. The script \texttt{verify.sh} does the same without Lake and also checks file hashes and
+scans for forbidden tokens. A notebook runs both steps on a free Colab CPU instance.
+
+\section{Remarks}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Whether $\cand(\det_3)$ is $7$ or $8$ remains open. The same search with seven gates leaves about
+$2.4$ million pairs of gates 0 and 1 alive, which is far beyond the current pruning. Coupling
+the cells beyond gate~1, or using the stabilizer of the first gate, may close this gap.
+\item The method is not specific to the determinant. Lemma~\ref{lem:refute} together with symmetry
+reduction applies to any function with a large symmetry group and few variables.
+\end{enumerate}
+
+\section*{Acknowledgements}
+This work was done with AI collaborators. Claude (Anthropic; Claude Code, model Opus~5.5) designed and
+implemented the six-gate search, the certificate checker and the Lean formalization of
+Theorem~\ref{thm:main}, and drafted this manuscript. Gemini Neon (Google) contributed to the five-gate
+obstruction, its Lean proof and the benchmark files. The author directed the work and checked it. Every
+proof step was checked by the Lean kernel, and the author takes full responsibility for the content of
+this paper.
+
+\begin{thebibliography}{99}
+\bibitem{AM26} B.~Alhodali and G.~Morse, The multiplicative complexity of the three-bit low-half
+multiplier, arXiv:2611.15992, 2026.
+\bibitem{BPP00} J.~Boyar, R.~Peralta and D.~Pochuev, On the multiplicative complexity of Boolean
+functions over the basis $(\wedge,\oplus,1)$, \emph{Theoretical Computer Science} 235 (2000), 43--57.
+\bibitem{CTP19} \c{C}.~\c{C}al\i k, M.~S\"onmez Turan and R.~Peralta, The multiplicative complexity of
+6-variable Boolean functions, \emph{Cryptography and Communications} 11 (2019), 93--107.
+\bibitem{Lean4} L.~de~Moura and S.~Ullrich, The Lean~4 theorem prover and programming language,
+in: \emph{CADE-28}, LNCS 12699, Springer, 2021, pp.~625--635.
+\bibitem{MS92} R.~Mirwald and C.~P.~Schnorr, The multiplicative complexity of quadratic Boolean forms,
+\emph{Theoretical Computer Science} 102 (1992), 307--328.
+\bibitem{Mor26} G.~Morse, Unrestricted Boolean multiplicative complexity of four-term binary polynomial
+multiplication: rational places, Hasse jets, and the failure of nonlinear feedback, arXiv:2608.30238, 2026.
+\bibitem{Schnorr89} C.~P.~Schnorr, The multiplicative complexity of Boolean functions, in:
+\emph{AAECC-6}, LNCS 357, Springer, 1989, pp.~45--58.
+\bibitem{Soe20} M.~Soeken, Determining the multiplicative complexity of Boolean functions using SAT,
+arXiv:2005.01778, 2020.
+\end{thebibliography}
+
+\end{document}

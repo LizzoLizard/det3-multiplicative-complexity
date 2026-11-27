@@ -1,0 +1,20 @@
+name = "det3_mc"
+version = "0.1.0"
+srcDir = "lean"
+defaultTargets = ["Det3MC"]
+description = "Lean 4 proof that the 3x3 determinant over GF(2) needs at least seven AND gates (conditional on a checked finite computation), and fully checked bounds for five gates."
+keywords = ["math", "boolean-functions", "circuit-complexity", "multiplicative-complexity", "formal-verification"]
+license = "MIT"
+
+# Everything except the executable. `lake build` kernel-checks all proofs.
+[[lean_lib]]
+name = "Det3MC"
+roots = ["FrozenShells", "FreezeMovies", "CandyKnots", "CollisionLaw", "MaskRecovery", "Open4_MC_Circuits",
+         "Det3Five", "NearMiss", "Benchmarks",
+         "Elim", "WalshOn", "Pull", "Table", "Checker", "TableProofs", "Lip", "WalshCheck", "VerifySound",
+         "Wires", "Top", "Produce"]
+
+# `lake exe runcert` evaluates the hypothesis certOK B S of the main theorem with compiled code.
+[[lean_exe]]
+name = "runcert"
+root = "RunCert"

@@ -1,0 +1,21 @@
+# Lean / Lake build outputs
+.lake/
+.native/
+build/
+*.olean
+*.ilean
+# compiled C search binaries and generated CNF encodings
+sat/certsize
+sat/dagsize
+sat/dfs
+sat/qmc
+sat/selftest
+sat/cnf/
+# LaTeX by-products
+*.aux
+*.log
+!results/*.log
+!sat/results/*.log
+*.out
+*.synctex.gz
+.DS_Store

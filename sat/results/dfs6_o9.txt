@@ -1,0 +1,2 @@
+{"K":6,"orbit":9,"result":"none","cand":[0,0,0,0,0],"surv":[0,0,0,0,0],"finals":0,"sec":0.2}
+NO circuit: MC(det3) > K

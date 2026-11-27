@@ -1,0 +1,117 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "det3-multiplicative-complexity"
+  description: >-
+    Lean 4 proofs about the multiplicative complexity (number of AND gates in XOR-AND circuits with
+    free affine operations and fan-out) of the 3x3 determinant over GF(2): at least six (fully
+    checked), at least seven (kernel-checked, conditional on one finite Boolean computation that is
+    evaluated natively and cross-checked by an independent C search), and at most eight.
+  authors: ["Daniel Ayomide Shittu"]
+  responsible_maintainers: ["Daniel Ayomide Shittu"]
+  license: "MIT"
+
+sources:
+  - title: "Six AND gates do not compute the 3x3 determinant over GF(2)"
+    authors: ["Daniel Ayomide Shittu"]
+    id: "https://github.com/LizzoLizard/det3-multiplicative-complexity"
+    type: "original-proof"
+    location: "paper/main.tex"
+    relationship: "formalizes"
+    note: "New result, first presented in this repository. The Lean proof follows the paper's Sections 2-4."
+    author_endorsement: "participated"
+  - title: "The multiplicative complexity of Boolean functions"
+    authors: ["C. P. Schnorr"]
+    id: "AAECC-6, LNCS 357 (1989), 45-58"
+    type: "article"
+    relationship: "background"
+    note: "Defines multiplicative complexity and the degree lower bound."
+    author_endorsement: "not-contacted"
+  - title: "The multiplicative complexity of the three-bit low-half multiplier"
+    authors: ["B. Alhodali", "G. Morse"]
+    id: "arXiv:2611.15992"
+    type: "article"
+    relationship: "background"
+    note: "Closest related work: exact multiplicative complexity of another small function, also in Lean 4. Nothing from it is used."
+    author_endorsement: "not-contacted"
+
+classification:
+  arxiv: ["cs.CC", "cs.LO"]
+  msc2020: ["68Q06", "94D10", "68V15"]
+
+status:
+  scope: >-
+    det3 >= 6 (determinant_requires_six) is proved with no hypotheses. det3 >= 7 (det3_needs_seven)
+    is proved for every circuit under the single hypothesis certOK B S = true, an explicit,
+    executable Boolean function of two finite inputs defined in lean/Checker.lean. The hypothesis is
+    not discharged inside Lean (no native_decide is used); it is evaluated by compiling the same Lean
+    definitions to native code (lake exe runcert, results/), and independently by the C search in sat/.
+    The upper bound 8 is proved by an explicit circuit (det_upper_eight).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Quot.sound", "Classical.choice"]
+  main_results:
+    - declaration: "Det3Seven.det3_needs_seven"
+      file: "lean/Top.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+    - declaration: "Det3Five.determinant_requires_six"
+      file: "lean/Det3Five.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+    - declaration: "P4Benchmarks.det_upper_eight"
+      file: "lean/Benchmarks.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+    - declaration: "P4NearMiss.distance_at_least_eight"
+      file: "lean/NearMiss.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Claude Opus 5.5 (Anthropic)", "Gemini Neon (Google)"]
+      framework: "Claude Code, Antigravity"
+      tool_setup: "Interactive sessions directed by the author; Lean 4.15.0 with no Mathlib."
+  notes: >-
+    Claude designed and implemented the six-gate search (C), the certificate checker and the Lean
+    formalization of the six-gate bound, and drafted the paper. Gemini Neon contributed to the
+    five-gate obstruction, its Lean proof and the benchmark files. The author directed the work.
+
+fidelity:
+  divergences: >-
+    The circuit model (lean/Det3Five.lean: Wire, Circuit) allows each AND gate arbitrary affine
+    operands in the inputs and all earlier gates, and an affine output; this is the standard model
+    for multiplicative complexity. The determinant is defined by its six monomials and checked
+    against the original packed benchmark definition (P4Benchmarks.same_det).
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "No independent peer review recorded here."
+
+alignment:
+  namespace: "Det3Seven"
+  statements:
+    - source: "Theorem 1: every XOR-AND circuit for det3 has at least 7 AND gates"
+      lean: "det3_needs_seven"
+      module: "Top"
+      status: "proved"
+    - source: "Introduction: det3 needs at least 6 AND gates"
+      lean: "Det3Five.determinant_requires_six"
+      module: "Det3Five"
+      status: "proved"
+    - source: "Introduction: an eight-AND circuit for det3"
+      lean: "P4Benchmarks.det_upper_eight"
+      module: "Benchmarks"
+      status: "proved"
+    - source: "Lemma 1: local refutation (soundness of the fact checker)"
+      lean: "verify_sound"
+      module: "VerifySound"
+      status: "proved"
+    - source: "Section 2: Walsh test"
+      lean: "walsh_sound"
+      module: "WalshCheck"
+      status: "proved"

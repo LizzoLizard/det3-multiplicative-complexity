@@ -1,0 +1,41 @@
+{
+  "title": "Six AND gates do not compute the 3×3 determinant over GF(2)",
+  "upload_type": "publication",
+  "description": "In XOR–AND circuits (free XOR, constants and fan-out; two-input AND gates counted) the 3×3 determinant over GF(2) has multiplicative complexity 7 or 8. The lower bound 6 is fully kernel-checked in Lean 4. The lower bound 7 is a kernel-checked Lean 4 theorem, det3_needs_seven, whose single hypothesis is a finite Boolean expression certOK B S = true; it is evaluated by the same Lean definitions compiled to native code (1,445,476 verified facts, all 43,435 first-gate spaces, 14 orbits), and independently by a C branch-and-bound search. No Mathlib, no sorry, no native_decide; axioms propext, Classical.choice, Quot.sound. The paper is licensed CC BY 4.0; the code is MIT.",
+  "creators": [
+    {
+      "name": "Shittu, Daniel Ayomide",
+      "affiliation": "Rowan University"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": [
+    "Boolean functions",
+    "multiplicative complexity",
+    "circuit complexity",
+    "determinant",
+    "Walsh-Hadamard transform",
+    "Lean 4",
+    "formal verification",
+    "certified computation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/LizzoLizard/det3-multiplicative-complexity",
+      "relation": "isSupplementedBy",
+      "scheme": "url"
+    },
+    {
+      "identifier": "arXiv:2611.15992",
+      "relation": "references",
+      "scheme": "arxiv"
+    },
+    {
+      "identifier": "arXiv:2608.30238",
+      "relation": "references",
+      "scheme": "arxiv"
+    }
+  ],
+  "publication_type": "preprint",
+  "version": "v1.0.0"
+}

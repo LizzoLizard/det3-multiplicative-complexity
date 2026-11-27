@@ -1,0 +1,6 @@
+[o9] gate1 survivor #1 (v1=1 v2=2) cand2=0 surv2=0 surv3=0 surv4=0 finals=0 0s
+[o9] gate2 survivor #1 (v1=4 v2=8) cand2=3068 surv2=1 surv3=0 surv4=0 finals=0 0s
+[o9] gate2 survivor #2 (v1=4 v2=9) cand2=3069 surv2=2 surv3=0 surv4=0 finals=0 1s
+[o9] gate2 survivor #3 (v1=4 v2=10) cand2=3070 surv2=3 surv3=0 surv4=0 finals=0 2s
+[o9] gate2 survivor #4 (v1=4 v2=11) cand2=3071 surv2=4 surv3=0 surv4=0 finals=0 2s
+[o9] gate2 survivor #5 (v1=4 v2=16) cand2=3072 surv2=5 surv3=0 surv4=0 finals=0 2s
