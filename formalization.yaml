@@ -52,6 +52,21 @@ status:
   sorry_in_definitions: 0
   axioms: ["propext", "Quot.sound", "Classical.choice"]
   main_results:
+    - declaration: "Det3MCChallenge.det3_needs_seven"
+      file: "lean/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound", "Classical.choice"]
+      comparator_config: "lean/config.json"
+    - declaration: "Det3MCChallenge.determinant_requires_six"
+      file: "lean/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "lean/config.json"
+    - declaration: "Det3MCChallenge.determinant_has_eight"
+      file: "lean/Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "lean/config.json"
     - declaration: "Det3Seven.det3_needs_seven"
       file: "lean/Top.lean"
       sorry_count: 0
@@ -95,6 +110,18 @@ review:
 alignment:
   namespace: "Det3Seven"
   statements:
+    - source: "Theorem 1, stated over lean/ChallengeDefs.lean (conditional on certOK B S = true)"
+      lean: "Det3MCChallenge.det3_needs_seven"
+      module: "Solution"
+      status: "proved"
+    - source: "Introduction: det3 needs at least 6 AND gates, stated over lean/ChallengeDefs.lean"
+      lean: "Det3MCChallenge.determinant_requires_six"
+      module: "Solution"
+      status: "proved"
+    - source: "Introduction: an eight-AND circuit for det3, stated over lean/ChallengeDefs.lean"
+      lean: "Det3MCChallenge.determinant_has_eight"
+      module: "Solution"
+      status: "proved"
     - source: "Theorem 1: every XOR-AND circuit for det3 has at least 7 AND gates"
       lean: "det3_needs_seven"
       module: "Top"

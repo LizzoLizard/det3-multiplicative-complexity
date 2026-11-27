@@ -40,6 +40,27 @@ proof assistant checks that this search is sound, that is, that a successful run
 six-gate circuit. The run itself, one Boolean value, is computed by compiled code (about 14 minutes), and an
 independent C program reaches the same conclusion.
 
+## What to read
+
+To trust the result you only need two short files and one line:
+
+* [`lean/ChallengeDefs.lean`](lean/ChallengeDefs.lean): bit vectors, affine wires, XOR-AND circuits, the
+  determinant, and `DetNeedsAtLeast m` ("every circuit for det has at least m AND gates"). No imports.
+* [`lean/Challenge.lean`](lean/Challenge.lean): `DetNeedsAtLeast 6` and `DetHasCircuit 8`, with `sorry`.
+* The statement of the seven-gate bound in [`lean/Solution.lean`](lean/Solution.lean):
+
+  ```lean
+  theorem det3_needs_seven (B : Std.HashSet Det3Seven.Key) (S : Std.HashMap Nat (Nat × List Nat))
+      (h : Det3Seven.certOK B S = true) : DetNeedsAtLeast 7
+  ```
+
+The comparator (`lean/check_comparator.sh`, `lean/config.json`) checks that `Solution.lean` proves exactly the
+statements of `Challenge.lean` over the same definitions, that `det3_needs_seven` has exactly the shape above
+with the conclusion from `ChallengeDefs.lean`, and that only the axioms `propext`, `Classical.choice`,
+`Quot.sound` are used. You do not need to read `certOK`: the theorem holds for every `B`, `S` that pass it, so
+a wrong `certOK` could only fail to return `true`. The rest of the Lean code (about 4,700 lines) is checked by
+the kernel.
+
 ## What is checked and what is computed
 
 ```lean
@@ -69,6 +90,10 @@ Instead, the theorem states the hypothesis explicitly.
 | Path | What it is |
 |---|---|
 | `paper/main.tex`, `paper/main.pdf` | The paper. |
+| `lean/ChallengeDefs.lean` | The definitions used in the statements: bit vectors, affine wires, XOR-AND circuits, the determinant. No imports. |
+| `lean/Challenge.lean` | The statements, each with `sorry`. Together with `ChallengeDefs.lean` this is what a reader has to trust. |
+| `lean/Solution.lean` | Proofs of those statements and the conditional seven-gate bound, taken from the files below. It first translates circuits between the two sets of definitions. |
+| `lean/config.json`, `lean/check_comparator.sh` | The comparator check: Solution must prove exactly the statements of Challenge. |
 | `lean/FrozenShells.lean` … `lean/MaskRecovery.lean` | A small Boolean Fourier library (Walsh transform, affine forms) the proofs build on. |
 | `lean/Det3Five.lean`, `lean/NearMiss.lean`, `lean/Benchmarks.lean` | c<sub>∧</sub> ≥ 6, the eight-error bound for five gates, the eight-gate circuit, seven-input benchmarks ([docs/FIVE_GATES.md](docs/FIVE_GATES.md)). |
 | `lean/Elim.lean`, `WalshOn.lean`, `Pull.lean` | Gate elimination, the Walsh bound on affine subspaces, affine changes of variables. |
@@ -92,12 +117,13 @@ You need Lean 4.15.0 (`elan` picks it up from `lean-toolchain`).
 ```sh
 lake build            # kernel-checks every proof (a few minutes)
 lake exe runcert      # evaluates certOK B S; every line should end in `true`
+lean/check_comparator.sh   # Solution proves exactly the statements of Challenge
 ```
 
 Or, without Lake:
 
 ```sh
-./verify.sh           # Lean version, SHA-256 sums, token scan, compile all files, print axioms
+./verify.sh           # Lean version, SHA-256 sums, token scan, compile all files, comparator, print axioms
 ./verify.sh --run     # also compile the checker natively and evaluate certOK B S (needs a C compiler)
 ```
 

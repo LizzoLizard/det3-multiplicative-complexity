@@ -1,0 +1,17 @@
+{
+    "challenge_module": "Challenge",
+    "solution_module": "Solution",
+    "theorem_names": [
+        "Det3MCChallenge.determinant_requires_six",
+        "Det3MCChallenge.determinant_has_eight"
+    ],
+    "conditional_theorems": [
+        {
+            "name": "Det3MCChallenge.det3_needs_seven",
+            "hypothesis": "Det3Seven.certOK",
+            "conclusion": "Det3MCChallenge.DetNeedsAtLeast",
+            "bound": 7
+        }
+    ],
+    "permitted_axioms": ["propext", "Quot.sound", "Classical.choice"]
+}

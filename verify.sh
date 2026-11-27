@@ -1,6 +1,6 @@
 #!/bin/sh
 # Kernel replay of everything in this repository (Lean 4.15.0, no Mathlib). Stops at the first failure.
-#   ./verify.sh        checksums, token scan, compile every Lean file, print axioms
+#   ./verify.sh        checksums, token scan, compile every Lean file, comparator, print axioms
 #   ./verify.sh --run  also compile the certificate checker natively and evaluate certOK B S
 set -eu
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
@@ -22,8 +22,8 @@ echo ok
 modules="FrozenShells FreezeMovies CandyKnots CollisionLaw MaskRecovery Open4_MC_Circuits
   Det3Five NearMiss Benchmarks
   Elim WalshOn Pull Table Checker TableProofs Lip WalshCheck VerifySound Wires Top
-  Produce RunCert"
-proof="Det3Five NearMiss Elim WalshOn Pull Table Checker TableProofs Lip WalshCheck VerifySound Wires Top"
+  Produce RunCert ChallengeDefs Challenge Solution"
+proof="Det3Five NearMiss Elim WalshOn Pull Table Checker TableProofs Lip WalshCheck VerifySound Wires Top ChallengeDefs Solution"
 
 echo "== no sorry / admit / axiom / native_decide / implemented_by / extern in the proof files"
 for m in $proof; do
@@ -40,6 +40,9 @@ for m in $modules; do
   grep "depends on axioms" "$build/$m.log" || true
   echo "  $m.lean  $(( $(date +%s) - start ))s"
 done
+
+echo "== comparator: Solution proves exactly the statements of Challenge (lean/config.json)"
+lean/check_comparator.sh
 
 echo "== main theorem"
 cat > "$build/Axioms.lean" <<'LEAN'

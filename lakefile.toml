@@ -12,7 +12,8 @@ name = "Det3MC"
 roots = ["FrozenShells", "FreezeMovies", "CandyKnots", "CollisionLaw", "MaskRecovery", "Open4_MC_Circuits",
          "Det3Five", "NearMiss", "Benchmarks",
          "Elim", "WalshOn", "Pull", "Table", "Checker", "TableProofs", "Lip", "WalshCheck", "VerifySound",
-         "Wires", "Top", "Produce"]
+         "Wires", "Top", "Produce",
+         "ChallengeDefs", "Challenge", "Solution"]
 
 # `lake exe runcert` evaluates the hypothesis certOK B S of the main theorem with compiled code.
 [[lean_exe]]
