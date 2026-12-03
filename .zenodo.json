@@ -1,7 +1,7 @@
 {
-  "title": "Six AND gates do not compute the 3×3 determinant over GF(2)",
+  "title": "A lower bound on the multiplicative complexity of the binary 3×3 determinant",
   "upload_type": "publication",
-  "description": "In XOR–AND circuits (free XOR, constants and fan-out; two-input AND gates counted) the 3×3 determinant over GF(2) has multiplicative complexity 7 or 8. The lower bound 6 is fully kernel-checked in Lean 4. The lower bound 7 is a kernel-checked Lean 4 theorem, det3_needs_seven, whose single hypothesis is a finite Boolean expression certOK B S = true; it is evaluated by the same Lean definitions compiled to native code (1,445,476 verified facts, all 43,435 first-gate spaces, 14 orbits), and independently by a C branch-and-bound search. No Mathlib, no sorry, no native_decide; axioms propext, Classical.choice, Quot.sound. The paper is licensed CC BY 4.0; the code is MIT.",
+  "description": "In XOR–AND circuits (free XOR, constants and fan-out; two-input AND gates counted) the 3×3 determinant over GF(2) has multiplicative complexity 7 or 8. The proof combines five general tools: restrictions on which an AND gate becomes affine, Walsh-spectrum obstructions, projective lines of admissible linear forms, symmetry reduction under X ↦ PXQ and transposition, and recursive exclusion of six-gate circuits. A hypothetical six-gate circuit forces compatible structures across all restrictions on which its first gates become affine, and a finite search shows that no such structure exists. The lower bound 6 is fully kernel-checked in Lean 4. The lower bound 7 is a kernel-checked Lean 4 theorem, det3_needs_seven, whose single hypothesis is a finite Boolean expression certOK B S = true; it is evaluated by the same Lean definitions compiled to native code (1,445,476 verified facts, all 43,435 first-gate spaces, 14 orbits), and independently by a C branch-and-bound search. No Mathlib, no sorry, no native_decide; axioms propext, Classical.choice, Quot.sound. The paper is licensed CC BY 4.0; the code is MIT.<p>Version 1.1.0 rewrites the paper in a traditional form under a new title (previously “Six AND gates do not compute the 3×3 determinant over GF(2)”): the general tools are stated and proved first, the mechanism is explained before the search, and the Lean data structures and certificate implementation move to an appendix. The Lean development and the computation are unchanged.</p>",
   "creators": [
     {
       "name": "Shittu, Daniel Ayomide",
@@ -37,5 +37,5 @@
     }
   ],
   "publication_type": "preprint",
-  "version": "v1.0.1"
+  "version": "v1.1.0"
 }

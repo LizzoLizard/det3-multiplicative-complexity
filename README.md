@@ -10,7 +10,7 @@
 
 Project page: https://lizzolizard.github.io/det3-multiplicative-complexity/
 
-This repository contains a short paper ([PDF](paper/main.pdf)), a Lean 4 proof and a certificate checker for
+This repository contains the paper *A lower bound on the multiplicative complexity of the binary 3×3 determinant* ([PDF](paper/main.pdf)), a Lean 4 proof and a certificate checker for
 the following theorem.
 
 > **Theorem.** Every XOR–AND circuit that computes the determinant of a 3 × 3 matrix over GF(2) has at
@@ -157,7 +157,7 @@ GitHub's "Cite this repository" button uses `CITATION.cff`.
 ```bibtex
 @misc{shittu2026det3,
   author       = {Shittu, Daniel Ayomide},
-  title        = {Six {AND} gates do not compute the $3\times3$ determinant over {GF(2)}},
+  title        = {A lower bound on the multiplicative complexity of the binary $3\times3$ determinant},
   year         = {2026},
   howpublished = {\url{https://github.com/LizzoLizard/det3-multiplicative-complexity}},
   doi          = {10.5281/zenodo.24582277},

@@ -2,11 +2,18 @@
 \usepackage[margin=1.1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{enumitem}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
 \usepackage[hidelinks]{hyperref}
 
-\newtheorem{theorem}{Theorem}
+\newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 
@@ -14,34 +21,37 @@
 \newcommand{\sg}{\sigma}
 \newcommand{\LS}{\mathrm{LS}}
 \newcommand{\cand}{c_{\wedge}}
+\newcommand{\GL}{\mathrm{GL}}
 
-\title[Six AND gates do not compute the binary determinant]{Six AND gates do not compute\\ the $3\times3$ determinant over $\F$}
+\title[The multiplicative complexity of the binary determinant]{A lower bound on the multiplicative
+complexity of\\ the binary $3\times3$ determinant}
 \author{Daniel Ayomide Shittu}
 \address{Rowan University, Glassboro, NJ, USA}
 \email{ologicstudy@gmail.com}
-\date{November 2026}
+\date{December 2026}
 
 \begin{document}
 \begin{abstract}
 The multiplicative complexity $\cand(f)$ of a Boolean function is the least number of two-input AND
 gates in a circuit that may also use XOR gates, the constant $1$ and unbounded fan-out for free.
 For the determinant of a $3\times3$ matrix over $\F$ it was known that $6\le\cand(\det_3)\le8$. We show
-that no circuit with six AND gates exists, so
-\[
-  7\;\le\;\cand(\det_3)\;\le\;8 .
-\]
-The proof is an exhaustive search over the first three gates, pruned by a Walsh-spectrum test applied
-recursively to hyperplane restrictions. We formalized it in Lean~4 without external libraries, as a
-kernel-checked theorem with exactly one hypothesis: a finite Boolean expression $\mathtt{certOK}(B,S)$
-equals \texttt{true}. That expression is evaluated by compiled code in a few minutes, and an
-independent C implementation of the search reaches the same conclusion.
+that no circuit with six AND gates exists, so $7\le\cand(\det_3)\le8$.
+
+The proof combines five general tools: restrictions on which an AND gate becomes affine, a
+Walsh-spectrum obstruction to low multiplicative complexity, projective lines of admissible linear
+forms, symmetry reduction under $X\mapsto PXQ$ and transposition, and a recursive exclusion of small
+circuits on restrictions. The central observation is that one gate of a hypothetical six-gate circuit
+must be admissible on several restrictions of $\det_3$ at once, and these compatibility conditions
+leave no room for the third gate. The finite part of the argument is a certified search. Its soundness
+is proved in Lean~4, its single computational hypothesis is evaluated by compiled Lean code, and an
+independent C implementation reaches the same conclusion.
 \end{abstract}
 
 \maketitle
 
 \section{Introduction}
 
-A \emph{XOR--AND circuit} on inputs $x\in\F^n$ is a sequence of gates $g_1,\dots,g_k$, where each
+An \emph{XOR--AND circuit} on inputs $x\in\F^n$ is a sequence of gates $g_1,\dots,g_k$, where each
 $g_i=A_i\cdot B_i$ multiplies two affine functions of $x$ and of the earlier gates $g_1,\dots,g_{i-1}$.
 The output is also affine in $x$ and in all the gates. The \emph{multiplicative complexity} $\cand(f)$
 is the least $k$ for which such a circuit computes $f$ \cite{Schnorr89,BPP00}. It measures, for instance,
@@ -49,101 +59,413 @@ the cost of $f$ in secure computation and in masking schemes, where XOR is cheap
 expensive.
 
 Let $\det_3:\F^9\to\F$ be the determinant of a $3\times3$ matrix. Cofactor expansion uses nine ANDs.
-Sharing the three $2\times2$ minors of the bottom two rows brings this down to eight. In an earlier note
-we proved $\cand(\det_3)\ge6$ by a Walsh argument: a five-gate circuit forces $2\sum_x\sg(\det_3(x))=352$
-to be a sum of two numbers from $\{0,\pm32,\dots,\pm1024\}$, which is impossible. This paper settles the
-next case.
+Sharing the three $2\times2$ minors of the bottom two rows brings this down to eight. A Walsh argument
+(Example~\ref{ex:five}) shows $\cand(\det_3)\ge6$. This paper settles the next case.
 
 \begin{theorem}\label{thm:main}
 Every XOR--AND circuit that computes $\det_3$ has at least seven AND gates. Hence
 $7\le\cand(\det_3)\le8$.
 \end{theorem}
 
-\noindent\textbf{Related work.} Exact multiplicative complexities are known for all Boolean functions of
-up to six variables, found by exhaustive search over affine equivalence classes \cite{CTP19} and by SAT
-solving \cite{Soe20}; every $6$-variable function has $\cand\le6$. The determinant has nine variables, which is
-beyond these methods. Recent exact results for small arithmetic functions, also checked in Lean~4, include
-the three-bit low-half multiplier ($\cand=6$) \cite{AM26} and the product of two four-term binary polynomials
-($\cand=9$) \cite{Mor26}. Their lower bounds are structural. Ours comes from a certified search. We found no
-earlier bound on $\cand(\det_3)$ beyond the degree bound $\cand\ge2$ \cite{Schnorr89}.
+\subsection*{Related work}
+Exact multiplicative complexities are known for all Boolean functions of up to six variables, found by
+exhaustive search over affine equivalence classes \cite{CTP19} and by SAT solving \cite{Soe20}; every
+$6$-variable function has $\cand\le6$. The determinant has nine variables, which is beyond these
+methods. Recent exact results for small arithmetic functions, also checked in Lean~4, include the
+three-bit low-half multiplier ($\cand=6$) \cite{AM26} and the product of two four-term binary
+polynomials ($\cand=9$) \cite{Mor26}. Their lower bounds are structural. Ours comes from a certified
+search built on structural lemmas. We found no earlier bound on $\cand(\det_3)$ beyond the degree bound
+$\cand\ge2$ \cite{Schnorr89}.
 
-The proof is a computer search. Its status is made precise in Section~\ref{sec:lean}. The Lean kernel checks
-that the search is sound and that a successful run implies Theorem~\ref{thm:main}. The run itself,
-a single Boolean value, is computed by compiled code.
+\subsection*{How the proof works}
+Two facts make a small circuit fragile. First, an AND gate $A\cdot B$ is affine on each of the six
+hyperplanes $A=c$, $B=c$, $A+B=c$. So on such a hyperplane one gate disappears, and the function has a
+circuit with one gate fewer. Second, if the gate is the first gate of a smallest circuit, its three
+linear forms $a$, $b$, $a+b$ are nonzero and form a line of the projective space of linear forms. Each
+of them must be \emph{admissible}: both of its hyperplane restrictions must have circuits with one gate
+fewer. A Walsh-spectrum test, applied recursively to restrictions, rules out many forms. When the
+admissible forms contain no line, the function needs more gates.
 
-\section{Tools}\label{sec:tools}
+For a single function this test alone does not reach six gates for $\det_3$. The proof uses the fact
+that a circuit is shared by all its restrictions. Fix the first gate of a hypothetical six-gate
+circuit. Up to symmetry it is one of $14$ products $R_1R_2$ of linear forms. Restricted to any of its
+six pieces, $\det_3$ has a five-gate circuit, and the \emph{same} second gate is the first gate of all
+six of these circuits. On each piece that needs exactly five gates, the second gate must lie in the
+admissible set of that piece. These conditions are imposed simultaneously, so the second gate must lie
+in their intersection $G_1$. The same holds one level deeper, for the third gate on the $36$ pieces of
+the first two gates, and the corresponding set $G_2$ contains no line. Figure~\ref{fig:mechanism} shows
+the scheme. Section~\ref{sec:tools} develops the tools, Section~\ref{sec:compat} the compatibility
+mechanism, and Section~\ref{sec:search} the finite search. Appendix~\ref{app:lean} describes the Lean
+formalization and the certificate.
 
-Write $\sg(b)=(-1)^b$ and $\widehat f(a)=\sum_x\sg(f(x)\oplus a\cdot x)$. A direction $h$ is a
-\emph{linear structure} of $f$ if $x\mapsto f(x+h)\oplus f(x)$ is constant. The linear structures
-form a subspace $\LS(f)$.
+\section{Preliminaries}\label{sec:prelim}
 
-\noindent\textbf{Pieces.} A gate $A\cdot B$ is affine on each of the six affine \emph{pieces}
-$A=c$, $B=c$, $A+B=c$ ($c\in\F$), where it equals $0$, $B$, $0$, $A$, $A$ and $0$ respectively.
-If the first gate of a $k$-gate circuit for $f$ equals an affine form $\alpha$ on a set $T$, then
-substituting $\alpha$ for it gives a $(k-1)$-gate circuit that agrees with $f$ on $T$. When $T$
-is a hyperplane we identify it with $\F^{n-1}$; the result is a $(k-1)$-gate circuit for the
-restriction of $f$.
-
-\noindent\textbf{A Walsh test.} Expanding each gate as
-$\sg(uv)=\tfrac12(\sg(0)+\sg(u)+\sg(v)-\sg(u+v))$ shows the following. If $f$ on $\F^m$ has a circuit
-with $k$ gates, then for every $a$
+Write $\sg(b)=(-1)^b$ for $b\in\F$, and for $f:\F^m\to\F$ write
 \[
-  2^k\widehat f(a)=2^m\sum_{t\in Z_a} z_t,\qquad z_t\in\{0,\pm2^i: 0\le i\le k\},\qquad
-  |Z_a|\cdot 2^m\le 4^k\,|\LS(f)| .
+  \widehat f(a)=\sum_{x\in\F^m}\sg\bigl(f(x)\oplus a\cdot x\bigr),\qquad a\in\F^m .
 \]
-So $2^k\widehat f(a)$ must be divisible by $2^m$, and the quotient must be a sum of at most
-$4^k|\LS(f)|/2^m$ such terms. For $k\le5$ we compute a lower bound on the number of terms by a table.
-The \emph{Walsh test} $\mathrm{W}(f,k)$ checks both conditions; every $f$ with $\cand(f)\le k$ passes it.
+A direction $h$ is a \emph{linear structure} of $f$ if $x\mapsto f(x+h)\oplus f(x)$ is constant. The
+linear structures form a subspace $\LS(f)$. Linear forms on $\F^m$ are identified with vectors
+$a\in\F^m$ through $x\mapsto a\cdot x$.
 
-\noindent\textbf{Recursion on lines.} Suppose $f$ is not affine and has a circuit with $k\ge1$ gates.
-Take one with as few gates as possible. Its first gate $A\cdot B$ is then not degenerate: the linear
-parts $a,b$ of $A,B$ and their sum $a+b$ are all nonzero. These three forms make a \emph{line}
-$\{a,b,a+b\}$. Restricted to either hyperplane $\ell=c$ with $\ell$ on the line, $f$ has a
-$(k-1)$-gate circuit. Call $\ell$ \emph{good} for $(f,k)$ if both restrictions of $f$ along
-$\ell$ might have $(k-1)$-gate circuits. Then:
+The following facts are used throughout. Adding an affine function to $f$ does not change $\cand(f)$,
+since the output wire may absorb it. If $\varphi:\F^{m'}\to\F^m$ is affine, then
+$\cand(f\circ\varphi)\le\cand(f)$, since composing every wire with $\varphi$ gives a circuit with the
+same gates; for invertible $\varphi$ equality holds. In particular, a restriction of $f$ to an affine
+hyperplane, identified with $\F^{m-1}$ by an affine parametrization, has multiplicative complexity at
+most $\cand(f)$.
 
-\begin{lemma}\label{lem:refute}
-If $f$ is not affine and either $\mathrm{W}(f,k)$ fails or the good forms for $(f,k)$ contain no line,
-then $\cand(f)>k$.
+The determinant is invariant under $X\mapsto PXQ$ for $P,Q\in\GL_3(\F)$ and under $X\mapsto
+X^{\mathsf T}$. We write $\Gamma$ for the group of these linear maps of $\F^9$; it has order
+$2\cdot168^2$.
+
+\section{Five tools}\label{sec:tools}
+
+\subsection{Restrictions that make AND gates affine}
+
+\begin{lemma}[Pieces]\label{lem:pieces}
+Let $A,B$ be affine functions. On each of the six affine sets $A=c$, $B=c$, $A+B=c$ with $c\in\F$, the
+product $A\cdot B$ equals an affine function, namely $0$, $B$, $0$, $A$, $A$ and $0$, respectively.
 \end{lemma}
 
-The good forms are found by calling the lemma recursively on restrictions with one variable fewer and
-budget $k-1$. Results are memoized up to adding affine functions, which preserves $\cand$.
+\begin{proof}
+On $A=0$ the product is $0$ and on $A=1$ it is $B$; symmetrically for $B$. On $A+B=0$ we have $A=B$, so
+$AB=A$; on $A+B=1$ one of $A,B$ vanishes, so $AB=0$.
+\end{proof}
 
-\section{The search}\label{sec:search}
+\begin{lemma}[Gate elimination]\label{lem:elim}
+Suppose a circuit with $k$ gates computes $f$ on a set $T$, and its first gate agrees on $T$ with an
+affine function $\alpha$ of $x$. Then a circuit with $k-1$ gates computes $f$ on $T$.
+\end{lemma}
 
-Suppose $C$ computes $\det_3$ with six gates $g_0,\dots,g_5$.
+\begin{proof}
+Substitute $\alpha$ for the first gate in every later wire and in the output. All wires remain affine in
+$x$ and in the remaining gates, and every value on $T$ is unchanged.
+\end{proof}
 
-\noindent\textbf{Gate 0.} If $g_0$ were degenerate, five gates would suffice, contradicting
-$\cand(\det_3)\ge6$. The maps $X\mapsto PXQ$ with $P,Q\in GL_3(\F)$ and $X\mapsto X^{\mathsf T}$ preserve
-$\det_3$. They act on the $43{,}435$ two-dimensional spaces of linear forms in $\F^9$ with $14$ orbits.
-After a symmetry the linear parts of $A_0,B_0$ are two of $\{r_1,r_2,r_1+r_2\}$ for a representative
-pair $(r_1,r_2)$. Bilinearity then gives $g_0=R_1R_2+\beta$, where $R_i=r_i\cdot x$ and $\beta$ is affine.
+When $T$ is a hyperplane, Lemma~\ref{lem:elim} gives a $(k-1)$-gate circuit for the restriction of $f$
+to $T$. Applied to the pieces of Lemma~\ref{lem:pieces}, this is the basic step of the whole argument.
 
-\noindent\textbf{Level 1.} On each of the six pieces of $R_1R_2$, $g_0$ is affine. So the remaining five
-gates compute a restriction of $\det_3$ to a hyperplane. If one of these restrictions has $\cand>5$, the
-orbit is finished. Otherwise, consider the \emph{strict} cells, where the restriction has $\cand>4$. On each
-of them gate~1 must form a line of good forms for budget $4$. Gate~1's operands are affine in $x$ and $g_0$.
-Write $U_A,U_B\in\F^9\times\F$ for their linear parts, adjusted by $\beta$. Their forms on a cell
-depend linearly on $U_A$ and $U_B$. So $U_A$, $U_B$ and $U_A+U_B$ lie in a set $G_1\subseteq\F^{10}$
-that can be computed in advance.
+\subsection{A Walsh-spectrum obstruction}
 
-\noindent\textbf{Level 2.} For each line $\{u,u',u+u'\}$ of $G_1$, gate~1 equals $(u\cdot y)(u'\cdot y)+\delta$
-with $y=(x,g_0)$ and some wire $\delta$. Its six pieces inside each level-1 cell give up to $36$ cells, on
-which four gates remain. On the strict ones, where the restriction has $\cand>3$, gate~2 must form a line of
-good forms for budget~$3$. The linear parts of gate~2's operands, transformed by a fixed linear map that
-absorbs $\beta$ and $\delta$, must therefore lie in a set $G_2\subseteq\F^{11}$. The search checks that
-$G_2$ contains no line, which is a contradiction.
+Let $\mathcal A_k=\{0\}\cup\{\pm2^i:0\le i\le k\}$.
 
-The C implementation also uses Schnorr's degree bound \cite{Schnorr89} and the exact formula for
-quadratic functions \cite{MS92} as extra pruning. In it, 11 of the 14 orbits die at level~1. The $833$ surviving pairs of gates 0 and 1 all
-die at level~2. The whole C search takes about 20 seconds on ten cores.
+\begin{lemma}[Walsh obstruction]\label{lem:walsh}
+Let $f:\F^m\to\F$ be computed by a circuit with $k$ gates. Then for every $a\in\F^m$ there are a set
+$Z_a$ and integers $z_t\in\mathcal A_k$ $(t\in Z_a)$ with
+\[
+  2^k\widehat f(a)=2^m\sum_{t\in Z_a}z_t
+  \qquad\text{and}\qquad
+  |Z_a|\cdot2^m\le4^k\,|\LS(f)| .
+\]
+\end{lemma}
 
-\section{The certificate and the Lean proof}\label{sec:lean}
+\begin{proof}
+For bits $u,v$ we have $\sg(uv)=\tfrac12\bigl(1+\sg(u)+\sg(v)-\sg(u\oplus v)\bigr)$. Let $L$ be the
+output wire. If $L$ contains the last gate $g=uv$, write $L=L'\oplus g$ and expand
+\[
+  2\,\sg(L)=\sg(L')+\sg(L'\oplus u)+\sg(L'\oplus v)-\sg(L'\oplus u\oplus v).
+\]
+Otherwise write $2\,\sg(L)=2\,\sg(L)+0+0+0$. In both cases every new wire is affine in $x$ and in the
+first $k-1$ gates, so we may repeat. After $k$ steps,
+\[
+  2^k\sg(f(x))=\sum_{t}w_t\,\sg\bigl(\ell_t(x)\bigr),
+\]
+a sum of exactly $4^k$ terms with affine $\ell_t$ and coefficients $w_t\in\mathcal A_k$, since each step
+multiplies coefficients by $1$, $-1$, $2$ or $0$. Summing against $\sg(a\cdot x)$, a term contributes
+$\pm2^m w_t$ if the linear part of $\ell_t$ is $a$, and $0$ otherwise. This gives the identity, with
+$Z_a$ the set of terms whose linear part is $a$ and $z_t=\pm w_t$.
 
-The formalization uses Lean~4.15.0 \cite{Lean4} and no external libraries. The six-gate part consists of
-about $2{,}500$ lines in eleven files, on top of the earlier proof of $\cand(\det_3)\ge6$. Circuits are
-defined directly:
+For the count, call $h$ \emph{invariant} if it annihilates the linear part (in $x$) of both inputs of
+every gate. Invariant directions are linear structures of $f$: by induction on the gates, every gate is
+constant along $h$, so $f(x+h)\oplus f(x)$ equals the linear part of the output applied to $h$. The same
+expansion, now ignoring coefficients, gives
+$\sum_t\sg(\lambda_t\cdot h)=4^k\sg(\lambda\cdot h)$ if $h$ is invariant and $0$ otherwise, where
+$\lambda_t$ is the linear part of $\ell_t$ and $\lambda$ that of the output: at each step the four terms
+contribute $\sg(L'\cdot h)\bigl(1+\sg(u\cdot h)+\sg(v\cdot h)+\sg((u+v)\cdot h)\bigr)$, which is
+$4\sg(L'\cdot h)$ when $u\cdot h=v\cdot h=0$ and $0$ otherwise. Hence
+\[
+  2^m|Z_a|=\sum_t\sum_{h}\sg\bigl((\lambda_t+a)\cdot h\bigr)
+  =\sum_h\sg(a\cdot h)\sum_t\sg(\lambda_t\cdot h)\le 4^k\,\#\{h\text{ invariant}\}\le4^k|\LS(f)|.
+  \qedhere
+\]
+\end{proof}
+
+For $k\le5$ let $\nu_k(n)$ be the least number of elements of $\mathcal A_k$ with sum $n$ when
+$|n|\le2^{k+3}$, and $\nu_k(n)=0$ otherwise. A finite check shows $\nu_k(n+z)\le\nu_k(n)+1$ for all $n$
+and all $z\in\mathcal A_k$, so a sum of $N$ elements of $\mathcal A_k$ has $\nu_k\le N$.
+
+\begin{definition}[Walsh test]
+For $1\le k\le5$, a function $f$ on $\F^m$ \emph{passes} $\mathrm W(f,k)$ if for every $a$ the number
+$2^k\widehat f(a)$ is divisible by $2^m$ and $\nu_k\bigl(2^{k-m}\widehat f(a)\bigr)\cdot2^m\le
+4^k|\LS(f)|$. For $k\ge6$ every function passes.
+\end{definition}
+
+By Lemma~\ref{lem:walsh}, every $f$ with $\cand(f)\le k$ passes $\mathrm W(f,k)$.
+
+\begin{example}\label{ex:five}
+$\cand(\det_3)\ge6$. The determinant is $1$ on the $168$ invertible matrices, so
+$\widehat{\det_3}(0)=512-2\cdot168=176$, and $\LS(\det_3)=\{0\}$. A five-gate circuit would give
+$2^5\cdot176=2^9\cdot11$ with $11$ a sum of at most $4^5/2^9=2$ elements of $\mathcal A_5$. Since $11$
+is odd, one summand would be $\pm1$ and the other $10$ or $12$, neither of which lies in $\mathcal A_5$.
+\end{example}
+
+\subsection{Projective lines of admissible linear forms}
+
+A first gate $A\cdot B$, with linear parts $a,b$ of $A,B$, is \emph{degenerate} if one of $a$, $b$,
+$a+b$ is zero. Then one of $A$, $B$, $A+B$ is constant, and $A\cdot B$ is affine by
+Lemma~\ref{lem:pieces}. For a nondegenerate gate the three forms $a$, $b$, $a+b$ are distinct and
+nonzero, so they form a \emph{line} of the projective space $\mathrm{PG}(m-1,2)$ of nonzero linear
+forms.
+
+\begin{definition}
+A nonzero form $\ell$ is \emph{admissible} for $(f,k)$ if both restrictions of $f$ to the hyperplanes
+$\ell=0$ and $\ell=1$ might have circuits with $k-1$ gates, that is, neither is known to have
+$\cand>k-1$.
+\end{definition}
+
+\begin{lemma}[Line lemma]\label{lem:line}
+Let $f$ be a non-affine function with $\cand(f)\le k$. Then the forms $\ell$ for which both
+restrictions of $f$ along $\ell$ have $\cand\le k-1$ contain a line.
+\end{lemma}
+
+\begin{proof}
+Take a circuit for $f$ with the least number $k'\le k$ of gates. Since $f$ is not affine, $k'\ge1$. Its
+first gate $A\cdot B$ is a product of affine functions of $x$. If it were degenerate it would be affine,
+and Lemma~\ref{lem:elim} with $T=\F^m$ would give a smaller circuit. So $\{a,b,a+b\}$ is a line. For
+$\ell$ on this line, the gate is affine on both hyperplanes $\ell=c$ by Lemma~\ref{lem:pieces}, and
+Lemma~\ref{lem:elim} gives $(k'-1)$-gate circuits for both restrictions.
+\end{proof}
+
+\begin{corollary}[Refutation criterion]\label{cor:refute}
+If $f$ is not affine and either $\mathrm W(f,k)$ fails or the admissible forms for $(f,k)$ contain no
+line, then $\cand(f)>k$.
+\end{corollary}
+
+The corollary turns knowledge about restrictions into knowledge about $f$. It is a statement about the
+set of admissible forms as a subset of a projective space. A set of forms that meets every line in at
+most two points is enough for a lower bound.
+
+\subsection{Symmetry reduction}
+
+The group $\Gamma$ acts on linear forms on $\F^9$, and hence on the $43{,}435$ two-dimensional spaces
+of forms. Writing a form as $X\mapsto\sum_{i,j}r_{ij}x_{ij}$ with a matrix $R=(r_{ij})$, the action is
+$R\mapsto P^{\mathsf T}RQ^{\mathsf T}$ together with transposition, so the rank of $R$ is an invariant.
+
+\begin{lemma}\label{lem:orbits}
+The $43{,}435$ two-dimensional spaces of linear forms on $\F^9$ fall into $14$ orbits under $\Gamma$,
+with the representatives, rank profiles and orbit sizes of Table~\ref{tab:orbits}.
+\end{lemma}
+
+This is a finite computation. The certificate of Appendix~\ref{app:lean} contains, for each of the
+$43{,}435$ spaces, a word in $13$ generators of $\Gamma$ moving it onto a representative, and each
+generator is checked to preserve $\det_3$ on all $512$ matrices.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{@{}rllcrl@{}}
+\toprule
+ & $R_1$ & $R_2$ & ranks & size & outcome of the C search\\
+\midrule
+0 & $x_{11}$ & $x_{12}$ & $1,1,1$ & 98 & gate 2 (640 prefixes)\\
+1 & $x_{12}+x_{21}$ & $x_{11}+x_{12}+x_{22}$ & $2,2,2$ & 98 & gate 2 (64 prefixes)\\
+2 & $x_{11}$ & $x_{12}+x_{21}$ & $1,2,2$ & 441 & gate 2 (64 prefixes)\\
+3 & $x_{11}$ & $x_{22}$ & $1,1,2$ & 882 & gate 2 (64 prefixes)\\
+4 & $x_{12}+x_{21}$ & $x_{13}+x_{31}$ & $2,2,2$ & 1{,}176 & gate 1\\
+5 & $x_{13}+x_{22}+x_{31}$ & $x_{11}+x_{12}+x_{23}+x_{32}$ & $3,3,3$ & 1{,}344 & gate 0\\
+6 & $x_{11}$ & $x_{13}+x_{22}+x_{31}$ & $1,3,3$ & 1{,}764 & gate 0\\
+7 & $x_{12}+x_{21}$ & $x_{13}+x_{22}$ & $2,2,2$ & 2{,}352 & gate 1\\
+8 & $x_{11}$ & $x_{13}+x_{22}$ & $1,2,2$ & 3{,}528 & gate 2 (1 prefix)\\
+9 & $x_{12}+x_{21}$ & $x_{13}+x_{22}+x_{31}$ & $2,3,3$ & 3{,}528 & gate 0\\
+10 & $x_{11}$ & $x_{23}+x_{32}$ & $1,2,3$ & 4{,}704 & gate 0\\
+11 & $x_{12}+x_{21}$ & $x_{12}+x_{33}$ & $2,2,2$ & 4{,}704 & gate 1\\
+12 & $x_{12}+x_{21}$ & $x_{11}+x_{12}+x_{22}+x_{33}$ & $2,3,3$ & 4{,}704 & gate 0\\
+13 & $x_{12}+x_{21}$ & $x_{23}+x_{31}$ & $2,2,3$ & 14{,}112 & gate 0\\
+\bottomrule
+\end{tabular}
+\medskip
+\caption{Orbit representatives $\langle R_1,R_2\rangle$ of two-dimensional spaces of forms under
+$\Gamma$. The ranks are those of $R_1$, $R_2$, $R_1+R_2$ as matrices, in increasing order. The sizes
+sum to $43{,}435$. The last column records where the C search of Section~\ref{sec:search} excludes the
+orbit: at gate~0 some piece needs more than five gates; at gate~1 no second gate survives; at gate~2
+the listed number of (gate~0, gate~1) prefixes survive and all fail at the third gate.}
+\label{tab:orbits}
+\end{table}
+
+\subsection{Recursive exclusion}
+
+Corollary~\ref{cor:refute} applies recursively. To show $\cand(f)>k$, it suffices to show that the
+Walsh test fails or that the forms $\ell$ with no restriction along $\ell$ known to need more than
+$k-1$ gates contain no line. The facts needed about restrictions are of the same kind, with one variable
+fewer and budget $k-1$. The recursion ends at budget $0$, where $\cand(g)>0$ means that $g$ is not
+affine. Since $\cand$ is unchanged by adding affine functions, facts are stored for functions modulo
+affine functions.
+
+The recursion produces a finite set $B$ of facts ``the function with truth table $t$ on $\F^m$ has
+$\cand>k$''. Each fact is justified by one application of Corollary~\ref{cor:refute} that consults only
+facts with smaller budget. Such a set can be checked fact by fact, without trusting how it was found.
+
+\section{Compatible structures across restrictions}\label{sec:compat}
+
+We now explain why a six-gate circuit for $\det_3$ is constrained much more than any single restriction
+suggests. Suppose $C$ computes $\det_3$ with gates $g_0,\dots,g_5$.
+
+\subsection*{The first gate}
+If $g_0$ were degenerate, it would be affine and five gates would suffice, contradicting
+Example~\ref{ex:five}. Applying an element of $\Gamma$, which preserves $\det_3$ and maps circuits to
+circuits with the same number of gates, we may assume that the linear parts of the inputs of $g_0$ are
+two of $R_1,R_2,R_1+R_2$ for one of the $14$ representatives of Table~\ref{tab:orbits}. Expanding the
+product and using $R_i^2=R_i$ gives
+\[
+  g_0=R_1R_2+\beta
+\]
+with $\beta$ affine. On each of the six pieces $P$ of $R_1R_2$ (Lemma~\ref{lem:pieces}), $g_0$ is affine,
+and Lemma~\ref{lem:elim} gives a five-gate circuit for the restriction $\det_3|_P$, whose first gate is
+$g_1$. If some $\det_3|_P$ needs more than five gates, the representative is excluded.
+
+\subsection*{Strict pieces and the set $G_1$}
+Call a piece $P$ \emph{strict} if $\det_3|_P$ is known to need more than four gates. On a strict piece
+the five-gate circuit is a smallest circuit, so by the proof of Lemma~\ref{lem:line} its first gate,
+$g_1$, is nondegenerate on $P$ and its three forms on $P$ are admissible for $(\det_3|_P,5)$.
+
+The inputs of $g_1$ are affine in $x$ and $g_0$. Substituting $g_0=R_1R_2+\beta$, we write such an input
+as an affine function of $x$ and $R_1R_2$, and let $U\in\F^9\times\F$ be its linear part, consisting of
+its coefficients on $x$ and on $R_1R_2$. On a piece $P$, where $g_0$ is affine, $U$ induces a linear form $\lambda_P(U)$ on $P$,
+and $\lambda_P$ is linear in $U$. Define
+\[
+  G_1=\bigl\{U\in\F^{10}: \lambda_P(U)\ne0\text{ and }\lambda_P(U)\text{ is admissible for }
+  (\det_3|_P,5)\text{ for every strict piece }P\bigr\}.
+\]
+
+\begin{proposition}[Level one]\label{prop:level1}
+If the representative has at least one strict piece, the linear parts $U_A$, $U_B$ of the inputs of
+$g_1$ satisfy $U_A,U_B,U_A+U_B\in G_1$. In particular, $G_1$ contains a line.
+\end{proposition}
+
+\begin{proof}
+On each strict piece $P$, the forms $\lambda_P(U_A)$, $\lambda_P(U_B)$ and
+$\lambda_P(U_A+U_B)=\lambda_P(U_A)+\lambda_P(U_B)$ form a line of admissible forms. This holds for all
+strict pieces at once, because $U_A$ and $U_B$ do not depend on $P$.
+\end{proof}
+
+This is the mechanism behind the proof. A single piece allows many lines of admissible forms. But the
+second gate is one gate, seen through six different restrictions, and the conditions from all strict
+pieces must hold for the same pair $(U_A,U_B)$. The intersection $G_1$ is far smaller than any single
+admissible set.
+
+\subsection*{The second level}
+For each line $\{u,u',u+u'\}$ of $G_1$, the inputs of $g_1$ have linear parts in this line, and the same
+computation as for $g_0$ gives $g_1=(u\cdot y)(u'\cdot y)+\delta$ with $y=(x,g_0)$ and an affine wire
+$\delta$. Its six pieces inside each piece of $g_0$ give up to $36$ cells, on which $g_0$ and $g_1$ are
+affine and $g_2,\dots,g_5$ compute the restriction of $\det_3$. Call a cell strict if this restriction
+is known to need more than three gates. Exactly as above, the linear parts of the inputs of $g_2$,
+transformed by a fixed linear map that absorbs $\beta$ and $\delta$, must lie in the set
+$G_2\subseteq\F^{11}$ of vectors inducing, on every strict cell $c$, a nonzero form admissible for
+$(\det_3|_c,4)$,
+and they must form a line in $G_2$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=1.5pt, align=center, font=\footnotesize, inner sep=3pt},
+  piece/.style={draw, align=center, font=\scriptsize, minimum width=1.75cm, minimum height=.62cm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box] (g0) at (0,0) {gate $g_0=R_1R_2+\beta$\\ one of $14$ orbits};
+  \foreach \lab [count=\i] in {{$R_1=0$},{$R_1=1$},{$R_2=0$},{$R_2=1$},{$R_1{+}R_2=0$},{$R_1{+}R_2=1$}} {
+    \node[piece] (p\i) at ({(\i-3.5)*2.05},-1.45) {\lab};
+    \draw[->] (g0.south) -- (p\i.north);
+  }
+  \node[box, fill=black!6] (G1) at (0,-3.0) {on each strict piece $P$ the inputs of $g_1$ induce admissible forms for $(\det_3|_P,5)$\\
+    $G_1=$ vectors with this property on all strict pieces at once};
+  \foreach \i in {1,...,6} \draw[arr] (p\i.south) -- (G1.north);
+  \node[box] (line) at (0,-4.45) {each line $\{u,u',u+u'\}\subseteq G_1$ fixes $g_1$; $36$ cells of $g_0,g_1$};
+  \node[box, fill=black!6] (G2) at (0,-5.55) {$G_2=$ vectors admissible for $g_2$ on all strict cells at once};
+  \node[box] (end) at (0,-6.65) {$G_2$ contains no line $\Rightarrow$ no six-gate circuit};
+  \draw[arr] (G1) -- (line);
+  \draw[arr] (line) -- (G2);
+  \draw[arr] (G2) -- (end);
+\end{tikzpicture}
+\caption{Compatibility across restrictions. The second gate must be admissible on every strict piece of
+the first gate simultaneously, and the third gate on every strict cell of the first two.}
+\label{fig:mechanism}
+\end{figure}
+
+\begin{proposition}[Level two]\label{prop:level2}
+If for some representative $G_1$ contains no line, or for every line of $G_1$ the set $G_2$ contains no
+line, then no six-gate circuit for $\det_3$ has a first gate in that orbit.
+\end{proposition}
+
+\begin{proof}
+This follows from Proposition~\ref{prop:level1} and its analogue for $g_2$ on the $36$ cells. On a
+strict cell the four-gate circuit $g_2,\dots,g_5$ is smallest, so its first gate is nondegenerate there
+and induces a line of admissible forms; all strict cells see the same $g_2$.
+\end{proof}
+
+\section{The search and the proof of Theorem~\ref{thm:main}}\label{sec:search}
+
+The sets $G_1$ and $G_2$ are finite and can be computed once the facts about restrictions are known.
+The proof of Theorem~\ref{thm:main} reduces to the following finite statement.
+
+\begin{proposition}\label{prop:finite}
+For each of the $14$ representatives of Table~\ref{tab:orbits}, the facts produced by the recursive
+exclusion of Section~\ref{sec:tools} show that either some piece of $R_1R_2$ needs more than five gates,
+or there is a strict piece and for every line of $G_1$ the set $G_2$ contains no line.
+\end{proposition}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+By Example~\ref{ex:five}, $\cand(\det_3)\ge6$. Suppose a six-gate circuit computes $\det_3$. Its first
+gate is nondegenerate and, after a symmetry, has the form $R_1R_2+\beta$ for a representative of
+Table~\ref{tab:orbits}. Proposition~\ref{prop:finite} and Proposition~\ref{prop:level2} exclude every
+representative. Hence $\cand(\det_3)\ge7$. The eight-gate circuit sharing the $2\times2$ minors gives
+$\cand(\det_3)\le8$.
+\end{proof}
+
+\subsection*{Computational dependencies}
+Proposition~\ref{prop:finite} and Lemma~\ref{lem:orbits} are established by computation. Their status is
+as follows; the implementation is described in Appendix~\ref{app:lean}.
+\begin{enumerate}[leftmargin=1.6em]
+\item Lean~4 proves that a Boolean expression $\mathtt{certOK}(B,S)$ implies Theorem~\ref{thm:main}.
+Here $B$ is a set of facts about restrictions and $S$ a table of symmetry words. All lemmas of
+Sections~\ref{sec:tools} and~\ref{sec:compat} are kernel-checked as part of this implication.
+\item $\mathtt{certOK}(B,S)$ evaluates to \texttt{true}. It was evaluated by the same Lean definitions
+compiled to native code, with $|B|=1{,}445{,}476$ verified facts and a table $S$ covering all $43{,}435$
+spaces, in $14$ minutes on one core.
+\item An independent C program, sharing no code with the Lean development, performs the search of
+Section~\ref{sec:compat} in about $20$ seconds on ten cores. It also uses Schnorr's degree bound
+\cite{Schnorr89} and the exact value of $\cand$ for quadratic functions \cite{MS92} as additional
+pruning. Six orbits are excluded at gate~0, three at gate~1, and the $833$ surviving (gate~0, gate~1)
+prefixes of the remaining five orbits all fail at gate~2 (Table~\ref{tab:orbits}).
+\end{enumerate}
+
+\section{Remarks}
+
+\begin{enumerate}[leftmargin=1.5em]
+\item Whether $\cand(\det_3)$ is $7$ or $8$ remains open. The same search with seven gates leaves about
+$2.4$ million pairs of gates 0 and 1 alive, which is far beyond the current pruning. Coupling the cells
+beyond gate~1, or using the stabilizer of the first gate, may close this gap.
+\item None of the five tools is specific to the determinant. Lemmas~\ref{lem:pieces}--\ref{lem:line}
+hold for every Boolean function, and the compatibility argument of Section~\ref{sec:compat} applies to
+any function whose symmetry group leaves few orbits of first gates.
+\end{enumerate}
+
+\section*{Acknowledgements}
+This work was done with AI collaborators. Claude (Anthropic; Claude Code, model Opus~5.5) designed and
+implemented the six-gate search, the certificate checker and the Lean formalization of
+Theorem~\ref{thm:main}, drafted this manuscript and prepared its revision. Gemini Neon (Google)
+contributed to the five-gate obstruction, its Lean proof and the benchmark files. The author directed
+the work and checked it. Every proof step was checked by the Lean kernel, and the author takes full
+responsibility for the content of this paper.
+
+\appendix
+
+\section{The Lean formalization and the certificate}\label{app:lean}
+
+The formalization uses Lean~4.15.0 \cite{Lean4} and no external libraries. The repository is
+\url{https://github.com/LizzoLizard/det3-multiplicative-complexity}; all paths below refer to it.
+
+\subsection{Definitions}
+Circuits are defined directly. A wire is affine in the inputs and the earlier gates:
 \begin{verbatim}
 structure Wire (n k : Nat) where  -- affine in inputs and earlier gates
   raw : Form n
@@ -152,64 +474,81 @@ inductive Circuit (n : Nat) : Nat -> Type
   | empty : Circuit n 0
   | gate : Circuit n k → Wire n k → Wire n k → Circuit n (k+1)
 \end{verbatim}
-\noindent The main statement is
+The file \texttt{lean/ChallengeDefs.lean} has no imports and defines bit vectors, wires, circuits, the
+determinant and the predicate ``every circuit computing $\det_3$ has at least $m$ AND gates''.
+
+\subsection{The main theorem}
 \begin{verbatim}
 theorem det3_needs_seven (B : Std.HashSet Key)
     (S : Std.HashMap Nat (Prod Nat (List Nat)))
     (h : certOK B S = true) (C : Circuit 9 k) (p : Wire 9 k)
     (hc : forall x, p.eval x (C.run x) = det x) : 7 <= k
 \end{verbatim}
-Here \texttt{certOK B S} is a total, executable Boolean function of two finite inputs.
+\noindent\texttt{\#print axioms det3\_needs\_seven} reports only \texttt{propext},
+\texttt{Classical.choice} and \texttt{Quot.sound}. No \texttt{sorry}, \texttt{native\_decide} or added
+axiom is used. A comparator check confirms that \path{lean/Solution.lean} proves exactly the
+statements of \path{lean/Challenge.lean} over the definitions of \path{lean/ChallengeDefs.lean}.
+
+\subsection{Correspondence with the paper}
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{.25\textwidth}>{\raggedright\arraybackslash}p{.3\textwidth}>{\raggedright\arraybackslash}p{.36\textwidth}@{}}
+\toprule
+Paper & File & Main declarations\\
+\midrule
+Lemmas~\ref{lem:pieces}, \ref{lem:elim} & \texttt{Elim.lean} & \texttt{six\_pieces}, \texttt{comp\_elim}\\
+Restrictions and symmetries & \texttt{Pull.lean} & \texttt{comp\_pull}\\
+Lemma~\ref{lem:walsh} & \texttt{Det3Five.lean}, \texttt{WalshOn.lean} & \texttt{weighted}, \texttt{unweighted}, \texttt{comp\_spectrum}\\
+Walsh test, $\nu_k$ & \texttt{WalshCheck.lean}, \texttt{Lip.lean} & \texttt{walsh\_sound}, \texttt{lipCheck\_ok}\\
+Lemma~\ref{lem:line}, Corollary~\ref{cor:refute} & \texttt{VerifySound.lean} & \texttt{first\_gate}, \texttt{verify\_sound}\\
+Lemma~\ref{lem:orbits} & \texttt{Top.lean}, \texttt{Checker.lean} & \texttt{sym\_reduce}, \texttt{symOK}\\
+Section~\ref{sec:compat} & \texttt{Top.lean}, \texttt{Wires.lean} & \texttt{level1\_strict}, \texttt{level2\_strict}, \texttt{orbit\_sound}\\
+Truth tables & \texttt{Table.lean}, \texttt{TableProofs.lean} & \texttt{decode}, \texttt{decode\_norm}\\
+Example~\ref{ex:five} & \texttt{Det3Five.lean} & \texttt{determinant\_requires\_six}\\
+Upper bound $8$ & \texttt{Benchmarks.lean} & \texttt{det\_upper\_eight}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The certificate}
+$\mathtt{certOK}(B,S)$, defined in \texttt{lean/Checker.lean}, is a total, executable Boolean function
+of two finite inputs.
 \begin{itemize}[leftmargin=1.5em]
-\item $B$ is a set of claimed facts ``the function with truth table $t$ on $\F^m$ has no $k$-gate
-circuit''. \texttt{certOK} re-checks each fact by one application of Lemma~\ref{lem:refute}, consulting
-only facts with a smaller budget. It does not trust how $B$ was found.
-\item $S$ assigns to each nondegenerate pair of forms a word in the $13$ generators (row and column
-transvections and the transpose) that moves its span onto a representative. \texttt{certOK} checks the
-word for every pair, and checks that each generator preserves $\det_3$ on all $512$ matrices.
-\item For each of the $14$ representatives, \texttt{certOK} computes the cells, $G_1$ and, for every
-line of $G_1$, the set $G_2$. It accepts only if $G_2$ has no line.
+\item $B$ is a set of claimed facts $(m,k,t)$: ``the function with truth table $t$ on $\F^m$ has no
+$k$-gate circuit'', stored with $t$ normalized modulo affine functions. \texttt{verifyAll} re-checks each
+fact by one application of Corollary~\ref{cor:refute}, consulting only facts with a smaller budget.
+\item $S$ assigns to each nondegenerate pair of forms a word in the $13$ generators of $\Gamma$ (row and
+column transvections and the transpose) that moves its span onto a representative. \texttt{symOK} checks
+the word for every pair, and checks that each generator preserves $\det_3$ on all $512$ matrices.
+\item For each of the $14$ representatives, \texttt{orbitOK} computes the pieces, $G_1$ and, for every
+line of $G_1$, the set $G_2$. It accepts only if $G_2$ has no line, or if some piece needs more than
+five gates.
 \end{itemize}
-Everything else is kernel-checked: the Walsh expansion and the bound on the number of terms, gate
-elimination on pieces, the effect of affine changes of variables, the truth-table operations, the
-soundness of the fact checker (\texttt{verify\_sound}), the symmetry reduction and both rebasing steps
-(\texttt{orbit\_sound}). \texttt{\#print axioms det3\_needs\_seven} reports only \texttt{propext},
-\texttt{Classical.choice} and \texttt{Quot.sound}. No \texttt{sorry}, \texttt{native\_decide} or
-added axiom is used. The proof files check in about one minute.
+The soundness theorem holds for every $B$ and $S$ that pass, so neither input needs to be trusted. They
+are produced by an untrusted memoized search (\texttt{lean/Produce.lean}).
 
-\noindent\textbf{The hypothesis.} We do not evaluate \texttt{certOK} with \texttt{native\_decide}, since that
-would add the compiler to the trusted base without saying so. Instead the hypothesis stays explicit. The program
-\texttt{RunCert} computes $B$ and $S$ with an untrusted memoized search (\texttt{Produce.lean}), then
-evaluates \texttt{certOK B S} using the \emph{same} Lean definitions, compiled to C. In our run it
-produced $1{,}445{,}476$ facts and a table covering all $43{,}435$ spaces, and returned \texttt{true}
-for every part (the fact check, the symmetry table and all $14$ orbits) in $14$ minutes on one core of
-an Apple-silicon laptop. The C search of Section~\ref{sec:search} shares no code with it and
-reaches the same conclusion. A reader who distrusts compiled code can therefore read
-Theorem~\ref{thm:main} as follows: it holds as soon as one particular Boolean expression, whose
-definition is short and fully visible, evaluates to \texttt{true}.
+\subsection{Evaluating the hypothesis}
+We do not evaluate \texttt{certOK} with \texttt{native\_decide}, since that would add the compiler to
+the trusted base without saying so. The hypothesis stays explicit. The program \texttt{RunCert} computes
+$B$ and $S$, then evaluates \texttt{certOK B S} using the same Lean definitions compiled to C. The
+recorded run (\texttt{results/runcert\_macos\_arm64.log}) produced $1{,}445{,}476$ facts and a table
+covering all $43{,}435$ spaces, and returned \texttt{true} for the fact check, the symmetry table and
+all $14$ orbits, in $14$ minutes on one core of an Apple-silicon laptop. A reader who distrusts compiled
+code can read Theorem~\ref{thm:main} as follows: it holds as soon as one particular Boolean expression,
+whose definition is short and fully visible, evaluates to \texttt{true}.
 
-\noindent\textbf{Reproducing.} The repository\footnote{\url{https://github.com/LizzoLizard/det3-multiplicative-complexity}}
-builds with \texttt{lake build}, which kernel-checks every proof, and \texttt{lake exe runcert} evaluates the
-hypothesis. The script \texttt{verify.sh} does the same without Lake and also checks file hashes and
-scans for forbidden tokens. A notebook runs both steps on a free Colab CPU instance.
+\subsection{The independent C search}
+The C implementation (\texttt{sat/qmc.c}, \texttt{sat/dfs.c}) shares no code with the Lean development.
+It runs the search of Section~\ref{sec:compat} with the Walsh test, the line criterion, the degree bound
+and the exact formula for quadratic functions, and closes the last gate by linear algebra. Its
+per-orbit outputs are in \texttt{sat/results/dfs6\_o*.txt}. A self-test checks that the pruning accepts
+$20{,}000$ functions computed by random circuits with up to five gates, and planted random circuits with
+up to four gates are recovered by the search without symmetry reduction.
 
-\section{Remarks}
-
-\begin{enumerate}[leftmargin=1.5em]
-\item Whether $\cand(\det_3)$ is $7$ or $8$ remains open. The same search with seven gates leaves about
-$2.4$ million pairs of gates 0 and 1 alive, which is far beyond the current pruning. Coupling
-the cells beyond gate~1, or using the stabilizer of the first gate, may close this gap.
-\item The method is not specific to the determinant. Lemma~\ref{lem:refute} together with symmetry
-reduction applies to any function with a large symmetry group and few variables.
-\end{enumerate}
-
-\section*{Acknowledgements}
-This work was done with AI collaborators. Claude (Anthropic; Claude Code, model Opus~5.5) designed and
-implemented the six-gate search, the certificate checker and the Lean formalization of
-Theorem~\ref{thm:main}, and drafted this manuscript. Gemini Neon (Google) contributed to the five-gate
-obstruction, its Lean proof and the benchmark files. The author directed the work and checked it. Every
-proof step was checked by the Lean kernel, and the author takes full responsibility for the content of
-this paper.
+\subsection{Reproducing}
+\texttt{lake build} kernel-checks every proof, and \texttt{lake exe runcert} evaluates the hypothesis.
+The script \texttt{verify.sh} does the same without Lake and also checks file hashes and scans for
+forbidden tokens. A notebook runs both steps on a free Colab CPU instance.
 
 \begin{thebibliography}{99}
 \bibitem{AM26} B.~Alhodali and G.~Morse, The multiplicative complexity of the three-bit low-half

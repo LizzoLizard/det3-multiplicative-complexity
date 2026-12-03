@@ -1,7 +1,7 @@
 {
   "@context": "https://w3id.org/codemeta/3.0",
   "@type": "SoftwareSourceCode",
-  "name": "Six AND gates do not compute the 3x3 determinant over GF(2)",
+  "name": "A lower bound on the multiplicative complexity of the binary 3x3 determinant",
   "description": "Paper, Lean 4 proof (Lean core only, no Mathlib, no sorry) and certificate checker showing that the 3x3 determinant over GF(2) has multiplicative complexity at least 7 (at most 8). The six-gate bound is a kernel-checked theorem conditional on one finite Boolean computation, which is evaluated natively and cross-checked by an independent C search.",
   "author": [
     {
@@ -16,9 +16,9 @@
   "identifier": "https://doi.org/10.5281/zenodo.24582277",
   "codeRepository": "https://github.com/LizzoLizard/det3-multiplicative-complexity",
   "url": "https://lizzolizard.github.io/det3-multiplicative-complexity/",
-  "version": "v1.0.1",
+  "version": "v1.1.0",
   "dateCreated": "2026-11-23",
-  "dateModified": "2026-11-27",
+  "dateModified": "2026-12-03",
   "datePublished": "2026-11-27",
   "programmingLanguage": [
     {"@type": "ComputerLanguage", "name": "Lean", "version": "4.15.0", "url": "https://lean-lang.org"},

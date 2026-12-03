@@ -13,13 +13,13 @@ project:
   license: "MIT"
 
 sources:
-  - title: "Six AND gates do not compute the 3x3 determinant over GF(2)"
+  - title: "A lower bound on the multiplicative complexity of the binary 3x3 determinant"
     authors: ["Daniel Ayomide Shittu"]
     id: "https://github.com/LizzoLizard/det3-multiplicative-complexity"
     type: "original-proof"
     location: "paper/main.tex"
     relationship: "formalizes"
-    note: "New result, first presented in this repository. The Lean proof follows the paper's Sections 2-4."
+    note: "New result, first presented in this repository. The Lean proof follows the paper's Sections 3-5; Appendix A maps each lemma to its Lean declaration."
     author_endorsement: "participated"
   - title: "The multiplicative complexity of Boolean functions"
     authors: ["C. P. Schnorr"]
